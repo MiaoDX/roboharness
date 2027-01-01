@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -39,7 +40,7 @@ class MetricAssertion:
 
         Missing metrics (``None``) are treated as failures.
         """
-        if value is None:
+        if value is None or not math.isfinite(value):
             return AssertionResult(
                 metric=self.metric,
                 operator=self.operator,
@@ -48,7 +49,11 @@ class MetricAssertion:
                 phase=self.phase,
                 passed=False,
                 actual_value=None,
-                message=f"metric '{self.metric}' missing from report",
+                message=(
+                    f"metric '{self.metric}' missing from report"
+                    if value is None
+                    else f"metric '{self.metric}' has non-finite value ({value})"
+                ),
             )
 
         passed = self._compare(value)

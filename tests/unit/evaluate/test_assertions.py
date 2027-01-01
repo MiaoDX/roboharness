@@ -213,6 +213,18 @@ class TestAssertionEngine:
             assert a.passed == b.passed
             assert a.actual_value == b.actual_value
 
+    def test_non_finite_metric_fails_and_exports_json(self) -> None:
+        metrics = {a.metric: 1.0 for a in GRASP_DEFAULTS}
+        metrics["grip_center_error_mm"] = json.loads("-1e400")
+        result = AssertionEngine(GRASP_DEFAULTS).evaluate({"summary_metrics": metrics})
+        assert result.verdict == Verdict.FAIL
+        grip = result.results[0]
+        assert not grip.passed
+        assert grip.actual_value is None
+        assert "non-finite" in grip.message
+        assert "-inf" in grip.message
+        assert json.loads(json.dumps(result.to_dict(), allow_nan=False))["verdict"] == "fail"
+
 
 # ---------------------------------------------------------------------------
 # EvaluationResult serialization tests
